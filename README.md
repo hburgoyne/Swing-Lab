@@ -1,5 +1,14 @@
 # Swing Lab
 Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Automatic segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
+
+## Optional review suggestions
+
+After recording, generate candidate timestamps and reopen review. Choose a candidate to jump 1.5 seconds before it. Verify boundaries and shot type manually. The command only replaces suggestions.json in that session. It never edits labels.json.
+
+    python propose.py iron01 --view face
+    python session.py review iron01
+
+This defaults to a simple motion heuristic with no downloads. For the stronger experimental model, follow [the benchmark instructions](BENCHMARK.md) first and add `--trained` to the proposal command. Both run offline after recording. Review the entire session for missed swings.
 ## First session on macOS
 
 Use the setup below first. Grant camera permission to the application running Python if prompted. Use a new session name per take. Example camera indices only, with the face-on camera first:

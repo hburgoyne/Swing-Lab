@@ -113,6 +113,8 @@ def review(folder):
     if lo>=hi:
         raise ValueError('No overlap')
     path = folder/'labels.json'
+    candidate_file = folder/"suggestions.json"
+    suggestions = json.loads(candidate_file.read_text()) if candidate_file.exists() else []
     prefix = '/'+token_urlsafe(24)+'/'
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
@@ -131,7 +133,7 @@ def review(folder):
                 return self.reply(Path(__file__).with_name('review.html').read_bytes(),'text/html')
             if self.path==prefix+'meta':
                 labels = json.loads(path.read_text()) if path.exists() else []
-                return self.reply(json.dumps(dict(**times,lo=lo,hi=hi,labels=labels)).encode(),'application/json')
+                return self.reply(json.dumps(dict(**times,lo=lo,hi=hi,labels=labels,suggestions=suggestions)).encode(),'application/json')
             if self.path.startswith(prefix):
                 parts=self.path[len(prefix):].split('/')
                 if len(parts)==2 and parts[0] in VIEWS and parts[1].isdigit() and len(parts[1])<10:

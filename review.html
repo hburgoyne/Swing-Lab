@@ -15,7 +15,7 @@ button:hover{background:#346780}#start,#end{color:#0b2726;background:#83e2c3}art
 <nav><button id="play">Play</button><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option><option value=".1">⅒×</option></select>
 <button id="back">←</button><button id="next">→</button><output id="time"></output>
 <button id="start">Start [S]</button><select id="kind" aria-label="Label"><option>shot</option><option>practice</option><option>other</option></select><button id="end">End [E]</button><button id="cancel">Cancel</button></nav>
-<p id="msg">Loading…</p><div id="list"></div>
+<p id="msg">Loading…</p><details id="proposals" hidden><summary></summary><nav></nav></details><div id="list"></div>
 <script type="module">
 const $=x=>document.getElementById(x),m=await (await fetch('meta')).json(),s=$('seek')
 let t=m.lo,labels=m.labels,mark=null,busy=false,timer=null,clock
@@ -44,5 +44,14 @@ go.textContent=k+'   '+a.toFixed(3)+' – '+b.toFixed(3)+' s';go.onclick=()=>{pa
 del.textContent='Remove';del.onclick=()=>save(labels.filter((_,j)=>i!==j));row.append(go,del);$('list').append(row)})}
 onkeydown=e=>{if(e.target.tagName==='SELECT')return
 let id=({' ':'play',s:'start',e:'end',ArrowLeft:'back',ArrowRight:'next'})[e.key];if(id){e.preventDefault();$(id).click()}}
+if(m.suggestions?.length){
+ const panel=$('proposals'); panel.hidden=false;panel.open=true
+ panel.querySelector('summary').textContent=m.suggestions.length+' candidates · select to jump 1.5 s earlier · verify before labeling'
+ for(let sec of m.suggestions){
+  let b=document.createElement('button');b.textContent=sec.toFixed(2)+' s'
+  b.onclick=()=>{pause();draw(sec-1.5)}
+  panel.querySelector('nav').append(b)
+ }
+}
 draw(t);render()
 </script></html>
