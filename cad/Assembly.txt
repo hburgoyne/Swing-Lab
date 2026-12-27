@@ -1,0 +1,21 @@
+SwingMount | Waveshare OV9281 1MP USB Camera (A)
+Print one per camera, mm, 100%, flat foot down. PETG, 0.2 mm layers,
+4 walls, 5 solid top/bottom layers, 25% infill. No supports.
+Expected size 34 x 29 x 38 mm. Test one before printing a pair.
+
+1. Check the tripod has a 1/4-20 male camera screw. Drop a standard
+1/4-20 hex nut (7/16 inch across flats) into the top of the base.
+Check that it seats flat. The printed floor is 1.8 mm thick.
+Test at least three full turns of thread engagement with the tripod.
+Use a tiny dab of epoxy on an outside flat to retain the nut when
+removing the tripod. Keep threads clear. Let cure before mounting.
+2. Dry fit the 25 mm camera between the guides (25.9 mm apart).
+White back against the upright, USB-C edge up, opposite edge on
+the two small ledges. Check cable fit and image orientation.
+3. Secure the white back to the upright with a 20 mm square of
+~1 mm thick double-sided foam mounting tape on clean dry surfaces.
+Follow the tape maker's instructions for bond time. Secure cable
+slack to the tripod separately. Rotate video 180 degrees if needed.
+Open cradle for dry conditions. No weather or ball-impact protection.
+CAD mesh checked only, no physical fit test.
+Drawing https://www.waveshare.com/img/devkit/accBoard/OV9281-1MP-USB-Camera-A/OV9281-1MP-USB-Camera-A-details-size.jpg
