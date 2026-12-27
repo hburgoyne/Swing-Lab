@@ -1,5 +1,34 @@
 # Swing Lab
-Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. No automatic capture, timing correction, pose estimation or club detection yet. CAD in cad/. Physical fit unverified.
+Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Automatic segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
+## First session on macOS
+
+Use the setup below first. Grant camera permission to the application running Python if prompted. Use a new session name per take. Example camera indices only, with the face-on camera first:
+
+    python session.py record check01 --cameras 1 2 --seconds 8
+    python session.py review check01
+
+Review opens a local browser page. Verify the two views and make sure neither is the built-in camera. Stop review with Ctrl-C. If necessary swap indices or try another pair. Record only with consent. Nothing is uploaded. Review in a single tab.
+
+The recorder requests 1280×720 at 120 fps via OpenCV (AVFoundation on macOS). Check the actual dimensions and delivered rates printed in Terminal. Requested settings may be ignored. These rates include possible duplicates. JPEG encoding and disk writes in each camera worker can reduce frame rates. Test both cameras together and check disk use with `du -sh sessions/check01` before longer sessions. Set aside several GB. This is a short-session data collection tool, not the final continuous pipeline.
+
+    python session.py record iron01 --cameras 1 2 --seconds 60
+    python session.py review iron01
+
+- Include a few seconds of stillness and normal transitions. Alternate shots and rehearsals in varied order. Keep the same club for the first tests. In a separate session include only addressing the ball, waggles, stepping away and retrieving balls.
+- Scrub to the first purposeful takeaway. Press S. Choose shot (ball struck), practice (intentional rehearsal without contact) or other (waggle, aborted swing or ambiguous contact). Advance to the first stable finish before resetting and press E. Space plays or pauses, arrows step by face-on frame. Labels save after each edit. Review pairs by nearest host arrival only. Use one consistent view for boundaries. Frame stepping is for labeling, not measuring impact time.
+- Mark every swing. Keep background between labels intact and flag uncertain events as other. Review the full take before treating unlabeled time as background. Hold out a whole later practice day for evaluation. Avoid dividing adjacent frames from a swing across train and test.
+- Session folder contains two indexed grayscale JPEG streams (.mjpg), CSVs (monotonic arrival seconds since session start, byte offset and length, mean absolute change in an 80×45 thumbnail) and labels.json containing [start_s,end_s,kind] rows. Arrival times include driver buffering. Keep recordings, labels and derived metrics private.
+- Next benchmark motion-based proposals against manual intervals. Track missed swings, false triggers per minute, boundary errors and shot/practice confusion separately. Add a contact cue if the swing itself cannot distinguish the two. In live mode a bounded queue should let recording continue while a separate worker reviews the last swing. Suppress advice on uncertain, incomplete or stale events.
+
+## Experimental timing
+After calibration and independent tracking of the same landmark in both views, run:
+
+    python timing.py sessions/demo/rig.npz sessions/demo/face_point.csv sessions/demo/line_point.csv
+
+Each input has a header followed by seconds,x_px,y_px. Use a continuous moving segment with no occlusion. This is separate from interval labeling. The scan tests a constant offset within ±40 ms by measuring distance to calibrated epipolar lines after undistortion. A positive 6 ms result means to sample line at face time plus 0.006 s. The 0.1 ms search step is not measurement precision. Rejection thresholds are provisional. Compare multiple landmarks and time windows before trusting any result. Check against a known motion reference. Timing jitter, calibration bias, motion along epipolar lines and incorrect tracks can defeat the estimator. It never rewrites the original data.
+
+Run `python -m unittest test_session test_timing` for synthetic recording and timing checks.
+
 
 ## Setup
 Use a fresh Python 3.11 or 3.12 environment. Run from this directory.

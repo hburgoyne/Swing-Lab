@@ -48,3 +48,6 @@ exports/
 *.zip
 *.bundle
 .DS_Store
+
+*.mjpg
+labels.json
