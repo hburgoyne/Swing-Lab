@@ -67,6 +67,10 @@ Keep session data, personal details and credentials outside this repository. Use
 ## Two-view research handoff
 
 Follow [MUSE_HANDOFF.md](MUSE_HANDOFF.md) for the private GolfPose evaluation.
+See [docs/golfpose-benchmark.md](docs/golfpose-benchmark.md) for the two-view
+benchmark package (`python -m golfpose_lab`), synthetic sensitivity results
+and the first backyard validation experiment. Dataset and run outputs stay
+on private storage outside this checkout.
 Keep the dataset and run directory outside the checkout. Run all offline synthetic
 checks with `python -m unittest discover -v` after installing the base requirements.
 See [BENCHMARK.md](BENCHMARK.md) for the separate motion proposal experiment.
