@@ -1,0 +1,2 @@
+# Optional pose-estimator extra: intentionally empty until one estimator
+# with verified usage terms is chosen and pinned separately.
