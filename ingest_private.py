@@ -40,6 +40,8 @@ def inventory(root):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=pathlib.Path)
+    parser.add_argument("--manifest", type=pathlib.Path,
+                        help="Write a new private inventory outside the checkout")
     parser.add_argument("--upload", metavar="BUCKET")
     args = parser.parse_args()
     root = args.folder.absolute()
@@ -48,6 +50,13 @@ def main():
     batch = hashlib.sha256(data).hexdigest()
     print(len(rows), "files,", sum(r["size"] for r in rows), "bytes",
           Counter(pathlib.Path(r["path"]).suffix.lower() for r in rows))
+    print("Batch", batch)
+    if args.manifest:
+        target = args.manifest.resolve()
+        if any(d in target.parents for d in (root.resolve(), pathlib.Path(__file__).resolve().parent)):
+            parser.error("Save the manifest outside source data and checkout")
+        with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+            out.write(data)
     if not args.upload:
         return
     aws = ["aws","--region","us-west-2","--no-cli-pager"]
