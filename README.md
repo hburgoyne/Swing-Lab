@@ -1,6 +1,60 @@
 # Swing Lab
 Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Offline review suggestions are experimental. Automatic interval segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
 
+## Camera dashboard
+
+After [setup](#setup), start from the repository root.
+
+    python studio.py --demo
+    python studio.py --cameras 1 2 --seconds 10
+
+Run one command at a time. The first simulates two views without hardware.
+The second opens the selected devices immediately, face-on first. Check
+camera indices and record only with consent. The browser connects to a
+local server. Keep its URL private. Press Ctrl+C in Terminal to release
+the cameras, even if you already closed the tab.
+
+Use **Save recent clip** after a swing. The dashboard saves overlapping
+buffered frames under a unique name in sessions/ and shows a replay command.
+Only saved clips persist. The buffer can be shorter than requested when it
+reaches 256 MiB per view. A save needs at least one second of overlap.
+Monitor delivered rate, 95th percentile arrival interval and intervals over
+25 ms (75 ms for the slower demo). Browser refresh is slower than capture.
+The views are independent until calibrated and time-aligned.
+
+See the [roadmap](ROADMAP.md), [interfaces](ARCHITECTURE.md) and
+[tracking plan](MUSE_WORK_ORDER_02.md).
+
+### Guided calibration
+
+With real cameras and automatic capture off, expand **Board calibration**.
+Use the unscaled target and verify the printed dimensions. Keep both cameras
+fixed and hold the board still. Capture 20 varied training poses followed
+by four different check poses. Move through the shared field of view with
+varied tilts. After the last pair select **Fit and check rig**. Leave Studio
+running until the fit finishes. Restarting Studio starts a new rig folder.
+
+Find the training pairs, check pairs, rig.npz and check.json in the displayed
+sessions folder. The check report pools absolute errors between reconstructed
+corner-to-corner lengths and nominal printed lengths, using corners accepted
+at the 2 px cutoff. Review coverage alongside errors. This checks self-consistency
+against the same target. Verify scale with an independent wand and tape measure.
+Timing and dynamic accuracy still need separate validation.
+
+### Automatic motion candidates
+
+Enable **Automatic clips** with at least four seconds configured (ten recommended).
+Stand still until armed. Make one swing and pause at the finish. Both views
+must show sustained motion before a quiet finish. Each candidate saves the
+recent overlapping buffer with at least half a second of lead-in. Clips may
+overlap. Use the displayed replay command to label shots, practice swings
+and other events. Detection is experimental. Save manually if a swing is
+missed. Test the workflow without cameras using the periodic demo motion.
+
+Automatic saves stop when the projected remaining space falls below 2 GiB.
+Watch disk use and stop Studio with Ctrl+C when finished. Closing the browser
+alone leaves capture running.
+
 ## Optional review suggestions
 
 After recording, generate candidate timestamps and reopen review. Choose a candidate to jump 1.5 seconds before it. Verify boundaries and shot type manually. The command only replaces suggestions.json in that session. It never edits labels.json.

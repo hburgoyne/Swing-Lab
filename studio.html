@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swing Lab · Capture</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101816;color:#eff6f0;font:16px system-ui;margin:0}
+main{max-width:1360px;margin:auto;padding:3vw}
+header,section,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{padding-bottom:22px;border-bottom:1px solid #35413b}
+b{letter-spacing:-.04em;font-size:23px}
+i{display:inline-block;border:3px solid #bdfd93;border-radius:100%;width:23px;height:23px;vertical-align:-3px;margin-right:10px;border-bottom-color:transparent;transform:rotate(-30deg)}
+small,dt,#mode,.state{font:12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#adc1b7}
+h1{font-size:clamp(30px,3.2vw,46px);font-weight:500;letter-spacing:-.055em;margin:16px 0 4px}
+section{margin-bottom:16px}
+p{color:#adc1b7;margin:0;line-height:1.6}
+button{border:0;background:#bdfd93;color:#102416;font:600 16px system-ui;padding:16px 24px;border-radius:30px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:28px 0}
+article{background:#19241f;border:1px solid #35413b;border-radius:16px;overflow:hidden}
+.row{padding:18px;font-weight:600}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#080e0c}
+dl{display:grid;grid-template-columns:repeat(3,1fr);padding:0 18px;gap:18px}
+dd{margin:5px 0;font-size:20px;font-variant-numeric:tabular-nums}
+.note{font-size:14px;padding:0 18px 18px;color:#f6cf91;overflow-wrap:anywhere}
+.live,output{color:#bdfd93}
+output:empty{display:none}
+output{display:block;overflow-wrap:anywhere;margin:16px 0;font-family:monospace}
+footer{border-top:1px solid #35413b;padding-top:18px;font-size:14px}
+@media(max-width:800px){#views{grid-template-columns:1fr}section,footer{align-items:start;flex-direction:column}main{padding:18px}}
+details{padding:12px 0;border-top:1px solid #35413b}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0;overflow-wrap:anywhere}
+details button{font-size:14px;padding:11px 18px}
+#auto{background:#25382e;color:#bdfd93;border:1px solid #52705d}
+#progress{accent-color:#bdfd93;width:100%}
+</style>
+<main>
+<header><b><i></i>Swing Lab</b><span id="mode">Connecting</span></header>
+<section><div><h1>Camera check</h1><p>Frame the full club arc in both views.</p></div>
+<button id="save" disabled>Save recent clip</button></section>
+<output id="message" aria-live="polite"></output>
+<details open><summary>Automatic clips · <span id="gate">Off</span></summary>
+<p>Save recent video after motion in both views. Practice swings and other movements can trigger saves. Clips stay on disk.</p>
+<button id="auto" disabled>Enable automatic clips</button>
+<output id="candidate" aria-live="polite"></output></details>
+<details id="calibration"><summary>Board calibration · <span id="count">0 / 24</span></summary>
+<p>Print SwingTarget.pdf at actual size and measure the 234 × 156 mm board. Keep cameras fixed. Hold the target still between the cameras for half a second before each capture.</p>
+<progress id="progress" max="24" value="0"></progress>
+<p id="guide"></p>
+<button id="pair" disabled>Capture board pair</button>
+<button id="fit" disabled>Fit and check rig</button>
+<output id="result"></output></details>
+<div id="views"></div>
+<footer><p>Arrival times include USB buffering. Verify sync separately with a shared light.<br>
+Gaps count intervals over <span id="threshold">25</span> ms. Rates include possible duplicates.</p>
+<small>Stop capture with Ctrl+C in Terminal</small></footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id),save=byId('save'),msg=byId('message')
+const keys=['face','line']
+let busy=false,ready=false,automatic=false
+function controls(data){
+ automatic=data.auto
+ byId('gate').textContent=automatic?(data.armed?'Armed':'Waiting for quiet'):'Off'
+ byId('auto').textContent=automatic?'Turn off automatic clips':'Enable automatic clips'
+ byId('auto').disabled=busy||(!automatic&&!ready)
+ byId('candidate').textContent=data.note
+ const c=data.calibration,n=c.count,total=c.train+c.check,r=c.report
+ byId('count').textContent=data.demo?'Requires cameras':n+' / '+total
+ byId('progress').value=n
+ byId('pair').disabled=busy||automatic||!ready||data.demo||n>=total
+ byId('fit').disabled=busy||automatic||!ready||data.demo||n!==total||!!r
+ const prompts=['Center the board','Move toward a frame edge','Tilt the top away','Vary distance','Rotate and tilt sideways']
+ byId('guide').textContent=data.demo?'Start Studio with --cameras to collect pairs.':automatic?'Turn off automatic clips first.':n<c.train?'Training pose '+(n+1)+'. '+prompts[n%5]+'. Keep the entire target visible.':n<total?'Check pose '+(n-c.train+1)+'. Use a new position outside the training set.':r?'Compare the baseline with a tape measure and check a known-length wand.':'Ready to fit. Four poses are reserved for validation.'
+ byId('result').textContent=r?'Baseline '+r.baseline_m.toFixed(3)+' m · Stereo RMS '+r.stereo_rms_px.toFixed(2)+' px · Check corners '+r.accepted+'/'+r.total+' · Median residual '+r.median_px.toFixed(2)+' px · p95 board span error '+r.p95_length_mm.toFixed(1)+' mm · '+c.folder:n?c.folder:''
+}
+async function command(action){
+ if(busy)return
+ busy=true
+ msg.textContent='Working…'
+ try{
+  const res=await fetch(action,{method:'POST',headers:{'X-Swing':action}})
+  const data=await res.json()
+  msg.textContent=data.error||data.message
+ }catch{msg.textContent='Connection lost. Check Terminal.'}
+ finally{busy=false}
+}
+byId('auto').onclick=()=>command(automatic?'disable':'enable')
+for(const key of ['pair','fit'])byId(key).onclick=()=>command(key)
+for(const [i,key] of keys.entries()){
+ const card=document.createElement('article')
+ card.id=key
+ card.innerHTML='<div class="row"><span>'+(i?'Down the line':'Face-on')+'</span><span class="state">Waiting</span></div><img alt=""><dl></dl><div class="note"></div>'
+ byId('views').append(card)
+ for(const label of ['Delivered fps','Resolution','Buffered','p95 interval','Gaps','Memory']){
+   const cell=document.createElement('div')
+   cell.innerHTML='<dt>'+label+'</dt><dd>—</dd>'
+   card.querySelector('dl').append(cell)
+ }
+ const img=card.querySelector('img')
+ async function preview(){
+  try{
+   if(!document.hidden){
+    const res=await fetch(key)
+    if(res.status===200){
+     const old=img.src
+     img.src=URL.createObjectURL(await res.blob())
+     if(old)URL.revokeObjectURL(old)
+    }
+   }
+  }catch{}
+  setTimeout(preview,100)
+ }
+ preview()
+}
+async function update(){
+ try{
+  const data=await (await fetch('status')).json()
+  byId('threshold').textContent=data.demo?'75':'25'
+  byId('mode').textContent=data.demo?'Demo · simulated':'Local · rolling buffer'
+  ready=true
+  keys.forEach((key,i)=>{
+   const card=byId(key),v=data.views[key],state=card.querySelector('.state')
+   state.textContent=(data.demo?'':('Camera '+data.cameras[i]+' · '))+v.state
+   state.classList.toggle('live',v.state==='Live')
+   ready=ready&&v.state==='Live'&&v.seconds>=1
+   card.querySelector('img').style.opacity=v.state==='Live'?1:.25
+   const values=v.size?[v.fps??'—',v.size.join('×'),v.seconds+' s',v.p95_ms==null?'—':v.p95_ms+' ms',v.gaps,v.mib+' MiB']:[]
+   card.querySelectorAll('dd').forEach((el,j)=>el.textContent=values[j]??'—')
+   card.querySelector('.note').textContent=v.error||(v.state==='Stale'?'No recent frame. Check connection.':(!data.demo&&v.size&&v.size.join('x')!=='1280x720'?'Camera returned a different resolution than requested.':''))
+  })
+  controls(data)
+ }catch{ready=false;byId('mode').textContent='Disconnected'}
+ save.disabled=busy||!ready
+ setTimeout(update,500)
+}
+save.onclick=async()=>{
+ if(busy)return
+ busy=true;save.disabled=true;msg.textContent='Saving…'
+ try{
+  const data=await (await fetch('save',{method:'POST',headers:{'X-Swing':'save'}})).json()
+  msg.textContent=data.error||'Saved locally. Replay with python session.py review '+data.name
+ }catch{msg.textContent='Connection lost. Check the sessions folder.'}
+ busy=false;save.disabled=!ready
+}
+update()
+</script></html>
