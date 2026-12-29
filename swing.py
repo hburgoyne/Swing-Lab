@@ -36,6 +36,7 @@ def calibrate(folder):
 def reconstruct(face,line,rig,max_error=2.0):
     """Nx2 pixels, one physical point at matched times. Returns metres and max residual px."""
     k,d,l,h,r,t = (rig[key] for key in 'KDLHRT')
+    t = np.asarray(t, dtype=float).reshape(3, 1)
     a,b = [np.asarray(x,float).reshape(-1,2) for x in (face,line)]
     if not len(a) or a.shape!=b.shape or not np.isfinite([a,b]).all():
         raise ValueError('Expected finite matched pixels')

@@ -56,3 +56,25 @@ labels.json
 suggestions.json
 *.joblib
 *.pkl
+
+# Private research inputs, caches and model artifacts
+[Gg]olf[Pp]ose/
+[Gg]olf[Ss]wing/
+private-golf/
+annotations/
+checkpoints/
+weights/
+runs/
+*.jsonl
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.tar
+*.tar.gz
+*.7z
+*.ZIP
+*.JPG
+*.PNG

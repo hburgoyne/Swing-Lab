@@ -1,5 +1,6 @@
+import unittest
 from swing import cv,np,reconstruct
-def test_geometry():
+def check_geometry():
     k=np.array([[550.,0,640],[0,550,360],[0,0,1]])
     d=np.array([-.12,.03,.001,0.,0.])
     r=cv.Rodrigues(np.array([0.,np.pi/2,0.]))[0]
@@ -13,6 +14,15 @@ def test_geometry():
     y,e=reconstruct(u,v,dict(K=k,D=d,L=k,H=d,R=r,T=t))
     assert np.isnan(y[-1]).all()
     np.testing.assert_allclose(x[:-1],y[:-1],atol=1e-5)
+    flat,_=reconstruct(u,v,dict(K=k,D=d,L=k,H=d,R=r,T=t.ravel()))
+    np.testing.assert_allclose(flat,y,equal_nan=True)
+
+
+class GeometryTest(unittest.TestCase):
+    def test_geometry(self):
+        check_geometry()
+
+
 if __name__=='__main__':
-    test_geometry()
+    check_geometry()
     print('120 synthetic matches recovered; mismatched point rejected')
