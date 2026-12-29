@@ -1,6 +1,30 @@
 # Swing Lab
 Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Offline review suggestions are experimental. Automatic interval segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
 
+## Camera dashboard
+
+After [setup](#setup), start from the repository root.
+
+    python studio.py --demo
+    python studio.py --cameras 1 2 --seconds 10
+
+Run one command at a time. The first simulates two views without hardware.
+The second opens the selected devices immediately, face-on first. Check
+camera indices and record only with consent. The browser connects to a
+local server. Keep its URL private. Press Ctrl+C in Terminal to release
+the cameras, even if you already closed the tab.
+
+Use **Save recent clip** after a swing. The dashboard saves overlapping
+buffered frames under a unique name in sessions/ and shows a replay command.
+Only saved clips persist. The buffer can be shorter than requested when it
+reaches 256 MiB per view. A save needs at least one second of overlap.
+Monitor delivered rate, 95th percentile arrival interval and intervals over
+25 ms (75 ms for the slower demo). Browser refresh is slower than capture.
+The views are independent until calibrated and time-aligned.
+
+See the [roadmap](ROADMAP.md), [interfaces](ARCHITECTURE.md) and
+[tracking plan](MUSE_WORK_ORDER_02.md).
+
 ## Optional review suggestions
 
 After recording, generate candidate timestamps and reopen review. Choose a candidate to jump 1.5 seconds before it. Verify boundaries and shot type manually. The command only replaces suggestions.json in that session. It never edits labels.json.

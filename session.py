@@ -17,17 +17,26 @@ VIEWS = ('face','line')
 KINDS = ('shot','practice','other')
 
 
+def open_camera(camera):
+    backend = cv.CAP_AVFOUNDATION if sys.platform == 'darwin' else cv.CAP_ANY
+    cap = cv.VideoCapture(camera, backend)
+    try:
+        if not cap.isOpened():
+            raise RuntimeError('Camera unavailable. Check index and camera permission.')
+        for prop, value in [(cv.CAP_PROP_FRAME_WIDTH, 1280), (cv.CAP_PROP_FRAME_HEIGHT, 720),
+                            (cv.CAP_PROP_FPS, 120)]:
+            cap.set(prop, value)
+        return cap
+    except Exception:
+        cap.release()
+        raise
+
+
 def capture(camera, folder, name, stop, errors, start):
     # Keep an index of independently decodable JPEGs. No assumed constant fps.
     cap = None
     try:
-        backend = cv.CAP_AVFOUNDATION if sys.platform == 'darwin' else cv.CAP_ANY
-        cap = cv.VideoCapture(camera, backend)
-        if not cap.isOpened():
-            raise RuntimeError('Camera unavailable. Check index and camera permission.')
-        for prop,value in [(cv.CAP_PROP_FRAME_WIDTH,1280),(cv.CAP_PROP_FRAME_HEIGHT,720),
-                           (cv.CAP_PROP_FPS,120)]:
-            cap.set(prop,value)
+        cap = open_camera(camera)
         with (folder/(name+'.mjpg')).open('xb') as out, (folder/(name+'.csv')).open('x') as f:
             writer = csv.writer(f)
             writer.writerow(['arrival_s','offset','bytes','motion'])
