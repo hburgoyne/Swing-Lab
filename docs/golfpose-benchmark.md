@@ -160,3 +160,8 @@ both accepted wrists reduces total error. Time inference including tensor
 conversion and inverse mapping after five warmups, excluding decoding and
 cropping. Peak RSS is process-wide in platform-native units. This diagnostic
 uses reference crops and does not evaluate person detection or club tracking.
+
+Append `--full` to the pilot command to process every training frame after
+reserving validation. The additional balanced means average common accepted
+wrists within each trial, then trials within each golfer, then golfers equally.
+Trials without any common detections contribute no mean.

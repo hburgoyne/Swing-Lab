@@ -1,6 +1,8 @@
 """Offline single-view audit and oracle-crop wrist pilot for the 22-point release."""
+import argparse
 from collections import Counter, defaultdict
 import hashlib
+import json
 import os
 import resource
 import time
@@ -40,6 +42,9 @@ def infer(net, crop, matrix):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--full', action='store_true', help='All training frames, excluding validation')
+    args = parser.parse_args()
     root = env_path("GOLFPOSE_ROOT", "dataset")
     model = env_path("POSE_ONNX", "checkpoint")
     if hashlib.sha256(model.read_bytes()).hexdigest() != MODEL_SHA:
@@ -47,6 +52,10 @@ def main():
     net = cv.dnn.readNet(str(model))
     rows = {s: load_coco(next((root/'coco').glob('*kps22_2d_'+s+'.json')))
             for s in ('train', 'test')}
+    for path in (root/'coco').glob('*kps22_2d_*.json'):
+        keys = json.loads(path.read_text())['categories'][0]['keypoints']
+        if len(keys) != 22 or [keys[13], keys[16]] != ['left_wrist', 'right_wrist']:
+            raise ValueError("Unsupported wrist mapping")
     groups = split(*({r['subject'] for r in part} for part in rows.values()))
     trials = defaultdict(list)
     visibility = [Counter() for _ in range(22)]
@@ -69,7 +78,9 @@ def main():
         stats[trial] = dict(first=min(ids), last=max(ids), labeled=len(ids),
                             absent_indices=max(ids)-min(ids)+1-len(set(ids)))
         if trial.split('/')[0] in groups['train']:
-            samples.extend(frames[i] for i in np.linspace(0, len(frames)-1, 20, dtype=int))
+            indices = range(len(frames)) if args.full else np.linspace(
+                0, len(frames)-1, min(20, len(frames)), dtype=int)
+            samples.extend(frames[i] for i in indices)
     modes = {}
     for gray in (False, True):
         errors, latency, swaps = [], [], 0
@@ -101,7 +112,22 @@ def main():
         else:
             color = stats_mode
     common = np.isfinite(modes['gray']) & np.isfinite(modes['rgb'])
-    write_run('wrist', 42, dict(groups=groups, trials=stats, visibility=visibility,
+    trial_ids = np.array([str(Path(name).parent) for name, _ in samples])
+    by_subject = {}
+    for subject in groups['train']:
+        means = []
+        for trial in sorted(set(trial_ids)):
+            if trial.split('/')[0] != subject:
+                continue
+            mask = (trial_ids == trial)[:, None] & common
+            if mask.any():
+                means.append([float(modes[m][mask].mean()) for m in ('rgb', 'gray')])
+        if means:
+            by_subject[subject] = np.mean(means, axis=0).tolist()
+    balanced = np.mean(list(by_subject.values()), axis=0).tolist() if by_subject else None
+    write_run('wrist-full' if args.full else 'wrist', 42, dict(
+              trial_balanced_rgb_gray_px=by_subject, subject_balanced_rgb_gray_px=balanced,
+              groups=groups, trials=stats, visibility=visibility,
               labeled=len(seen), unlabeled=len(files-seen), eligible=len(samples)*2,
               samples=[n for n, _ in samples], rgb=color, gray=mono,
               common_px={m:summarize(e[common]) for m,e in modes.items()},
