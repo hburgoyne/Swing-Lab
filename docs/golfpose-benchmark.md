@@ -134,3 +134,29 @@ results await the private archive audit: paired-view proof, calibration
 conventions, label provenance (2D projections of 3D would make stereo
 scoring circular), subject overlap and timing evidence. Negative or
 missing-capability findings are valid outcomes and are reported as such.
+
+## Supplemental offline checks
+
+With the paths and base requirements above, use a fresh SWING_RUNS directory.
+Run `python -m golfpose_lab.placement` for 1 px synthetic noise with common
+in-frame support and 2 px maximum residual. The original synthetic benchmark
+includes projections beyond the sensor. Compare both accepted coverage and
+errors for points accepted at all four placements. Ray angles are in degrees.
+Run `python -m golfpose_lab.lag_check` to compare raw, estimated and oracle
+timestamp correction on the same left wrist with 0.5 px noise, linear pixel
+interpolation, 80 ms edge trimming and a fixed noise draw across biases.
+
+For a single-view development pilot, set POSE_ONNX to a private local copy of
+[OpenCV Zoo MediaPipe Pose](https://github.com/opencv/opencv_zoo/tree/main/models/pose_estimation_mediapipe)
+(`pose_estimation_mediapipe_2023mar.onnx`, Apache 2.0). Run
+`python -m golfpose_lab.pilot`. This uses OpenCV DNN, batch one, on 20 evenly
+spaced labeled frames per training trial after holding out one training golfer
+(seed 42). Official test subjects stay separate. Use the pilot split over the
+generic per-file proposals in pairs. The 256 px square crop uses 1.5 times
+the larger labeled body extent. Compare RGB and repeated gray with the same
+crop. Require pose, presence and visibility probabilities at least 0.5.
+Report pooled original-pixel wrist distances and count frames where swapping
+both accepted wrists reduces total error. Time inference including tensor
+conversion and inverse mapping after five warmups, excluding decoding and
+cropping. Peak RSS is process-wide in platform-native units. This diagnostic
+uses reference crops and does not evaluate person detection or club tracking.
