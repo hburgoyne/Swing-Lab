@@ -59,6 +59,8 @@ Use a fresh Python 3.11 or 3.12 environment. Run from this directory.
 - Validate normal-speed swings against reference instrumentation before reporting impact metrics. Compare several shots with labeled outcomes. Record launch monitor data if available.
 
 ## Data
+
+For new authorized swing clips, follow the [Muse collection brief](MUSE_DATA_COLLECTION.md) and [v1 schema and ingestion guide](DATA_SCHEMA.md). Use the separate [GolfPose handoff](LAPTOP_HANDOFF.md) only for that release.
 Keep private videos and derived session files in sessions/YYYY-MM-DD/session-id/ outside version control. Back up separately. Use a calibration ID, code commit, club, drill, shot ID, perceived contact, observed outcome and notes per shot. Export paired clips, tracks, residuals and metadata for review. Avoid putting raw video in Git. This starter has no cloud sync.
 
 ## Public repository checklist

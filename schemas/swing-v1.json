@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Swing Lab private event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "swing_id",
+    "source",
+    "dataset",
+    "collected_at",
+    "golfer_id",
+    "handedness",
+    "skill",
+    "club",
+    "kind",
+    "shot_shape",
+    "sync",
+    "views",
+    "feedback"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "swing_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+    },
+    "source": {
+      "enum": [
+        "reddit",
+        "youtube",
+        "backyard",
+        "licensed",
+        "submission",
+        "other"
+      ]
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "golfer_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "handedness": {
+      "enum": [
+        "left",
+        "right",
+        null
+      ]
+    },
+    "skill": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "club": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "kind": {
+      "enum": [
+        "shot",
+        "practice",
+        "other",
+        null
+      ]
+    },
+    "shot_shape": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "\\S"
+    },
+    "sync": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "evidence_ref"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "shared_clock",
+            "measured_offset",
+            null
+          ]
+        },
+        "evidence_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        }
+      }
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/view"
+      }
+    },
+    "feedback": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/feedback"
+      }
+    }
+  },
+  "$defs": {
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "evidence_ref",
+        "private_storage",
+        "internal_evaluation",
+        "model_training",
+        "retain_until"
+      ],
+      "properties": {
+        "basis": {
+          "enum": [
+            "consent",
+            "license",
+            "owned"
+          ]
+        },
+        "evidence_ref": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        "private_storage": {
+          "const": true
+        },
+        "internal_evaluation": {
+          "const": true
+        },
+        "model_training": {
+          "type": "boolean"
+        },
+        "retain_until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original_id",
+        "source_url",
+        "rights",
+        "angle",
+        "filename",
+        "sha256",
+        "bytes",
+        "width",
+        "height",
+        "fps",
+        "fps_basis",
+        "duration_s",
+        "codec",
+        "visibility",
+        "occlusion",
+        "blur",
+        "framing"
+      ],
+      "properties": {
+        "original_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://[^/?#@\\s]+/[^?#\\s]*$"
+        },
+        "rights": {
+          "$ref": "#/$defs/rights"
+        },
+        "angle": {
+          "enum": [
+            "face",
+            "line",
+            "other",
+            null
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}\\.(mp4|mov|mkv|avi|webm)$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "fps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "fps_basis": {
+          "enum": [
+            "measured",
+            "nominal",
+            null
+          ]
+        },
+        "duration_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "codec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "visibility": {
+          "enum": [
+            "full",
+            "partial",
+            null
+          ]
+        },
+        "occlusion": {
+          "enum": [
+            "none",
+            "partial",
+            "severe",
+            null
+          ]
+        },
+        "blur": {
+          "enum": [
+            "low",
+            "moderate",
+            "high",
+            null
+          ]
+        },
+        "framing": {
+          "enum": [
+            "full_arc",
+            "cropped",
+            null
+          ]
+        }
+      }
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original_id",
+        "source_url",
+        "rights",
+        "text",
+        "author_type",
+        "expertise_ref",
+        "confidence"
+      ],
+      "properties": {
+        "original_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "\\S"
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://[^/?#@\\s]+/[^?#\\s]*$"
+        },
+        "rights": {
+          "$ref": "#/$defs/rights"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "author_type": {
+          "enum": [
+            "community",
+            "verified_coach",
+            "self",
+            "model",
+            null
+          ]
+        },
+        "expertise_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}
