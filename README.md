@@ -1,5 +1,5 @@
 # Swing Lab
-Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Automatic segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
+Stereo geometry starter for two Waveshare OV9281 USB (A) cameras. Includes manual session capture, interval labeling and an experimental timing estimator. Offline review suggestions are experimental. Automatic interval segmentation, pose estimation, club detection and coaching are pending. CAD in cad/. Physical fit unverified.
 
 ## Optional review suggestions
 
@@ -63,3 +63,10 @@ Keep private videos and derived session files in sessions/YYYY-MM-DD/session-id/
 
 ## Public repository checklist
 Keep session data, personal details and credentials outside this repository. Use synthetic test data for public examples. Stage individual files and review both `git diff --cached --stat` and `git diff --cached` before pushing. Inspect binary files and metadata separately. Ignore rules only cover untracked paths and cannot detect embedded secrets.
+
+## Two-view research handoff
+
+Follow [MUSE_HANDOFF.md](MUSE_HANDOFF.md) for the private GolfPose evaluation.
+Keep the dataset and run directory outside the checkout. Run all offline synthetic
+checks with `python -m unittest discover -v` after installing the base requirements.
+See [BENCHMARK.md](BENCHMARK.md) for the separate motion proposal experiment.
