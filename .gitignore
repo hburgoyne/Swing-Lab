@@ -78,3 +78,6 @@ runs/
 *.ZIP
 *.JPG
 *.PNG
+
+# Local agent coordination (not committed)
+.agent-comms/
