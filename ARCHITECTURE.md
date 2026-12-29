@@ -24,3 +24,19 @@ Retain model version, threshold, preprocessing, calibration ID and timing proven
 Validate a time mapping before pairing observations. A positive lag queries line at face time plus lag. Pass matched pixels and calibrated distortion to `swing.reconstruct`. Output is metres in face camera coordinates, right/down/forward. Preserve missing values and reprojection residuals in pixels. Target axes need surveyed mat references. Reject low-confidence metrics, including those computed from guessed club geometry.
 
 Future flow is local shot confirmation, validated measurements, optional selected stills, explicit cloud opt-in, one concise coaching cue and local speech. Keep local session IDs, credentials, raw video and licensed research samples out of coaching requests. Suppress feedback on uncertain or stale events. No cloud or speech integration is active in Studio.
+
+## Studio commissioning
+
+The motion gate is off at startup. It samples the maximum thumbnail change
+over the preceding 100 ms per camera at roughly 20 Hz. Both maxima must
+reach 1.5 grayscale levels. Arm after one quiet second, look for at least
+150 ms of activity, then wait 850 ms for the finish. Reset on long motion
+or stream gaps. These provisional thresholds depend on exposure, rate and
+subject size. Candidate names carry no shot classification.
+
+Calibration uses the 26 mm ChArUco squares. Check stability over approximately
+300 ms per view, require 10 common corners and reject near-duplicate poses.
+Only the first 20 accepted pairs enter the fit. Four additional poses test
+triangulation with a 2 px residual cutoff. Report estimated baseline in
+metres, stereo fit RMS and held-out median maximum reprojection residual
+in pixels, accepted and total corners, and p95 span error in millimetres.

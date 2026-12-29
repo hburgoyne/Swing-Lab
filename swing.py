@@ -9,7 +9,7 @@ def corners(image):
     xy, ids, _, _ = cv.aruco.CharucoDetector(board).detectBoard(image)
     return {} if ids is None else dict(zip(ids.ravel(),xy.reshape(-1,2)))
 
-def calibrate(folder):
+def calibrate(folder, output=None):
     samples = []
     size = None
     for f in sorted((folder/'face').glob('*.png')):
@@ -31,7 +31,7 @@ def calibrate(folder):
     e2,l,h,*_ = cv.calibrateCamera(obj,v,size,None,None)
     err,_,_,_,_,r,t,*_ = cv.stereoCalibrate(obj,u,v,k,d,l,h,size,flags=cv.CALIB_FIX_INTRINSIC)
     print('Pairs',len(obj),'RMS px face/line/stereo',e1,e2,err,'baseline m',np.linalg.norm(t))
-    np.savez(folder/'rig.npz',K=k,D=d,L=l,H=h,R=r,T=t,size=size,rms=[e1,e2,err])
+    np.savez(output or folder/'rig.npz',K=k,D=d,L=l,H=h,R=r,T=t,size=size,rms=[e1,e2,err])
 
 def reconstruct(face,line,rig,max_error=2.0):
     """Nx2 pixels, one physical point at matched times. Returns metres and max residual px."""

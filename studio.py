@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import shutil
 from pathlib import Path
 from secrets import token_urlsafe
 import threading
@@ -15,6 +16,8 @@ import webbrowser
 import cv2 as cv
 import numpy as np
 
+from commission import Calibration
+from motion_gate import MotionGate
 from session import VIEWS, open_camera
 
 
@@ -95,12 +98,83 @@ class Rig:
         self.stop = threading.Event()
         self.errors = {}
         self.jobs = []
+        self.auto = False
+        self.note = ""
+        self.gate = MotionGate()
+        self.board_lock = threading.Lock()
+        self.calibration = Calibration(Path("sessions")/datetime.now().strftime("rig-%Y%m%d-%H%M%S-%f"))
 
     def start(self):
         for view, camera in zip(VIEWS, self.cameras):
             job = threading.Thread(target=self.worker, args=(view, camera), daemon=True)
             self.jobs.append(job)
             job.start()
+
+        monitor = threading.Thread(target=self.monitor, daemon=True)
+        self.jobs.append(monitor)
+        monitor.start()
+
+    def monitor(self):
+        while not self.stop.wait(.05):
+            with self.lock:
+                if not self.auto:
+                    continue
+                now = time.monotonic()
+                buffers = list(self.buffers.values())
+                if self.errors or any(not b.frames or now-b.frames[-1].t > .15
+                                      or b.frames[-1].t-b.frames[0].t < 1.8 for b in buffers):
+                    self.gate.reset()
+                    continue
+                motion = [max((f.motion for f in list(b.frames)[-24:] if now-f.t < .10),
+                              default=0) for b in buffers]
+                onset = self.gate.start
+                triggered = self.gate.step(now, *motion)
+            if triggered:
+                try:
+                    name = self.save(onset=onset)
+                    note = "Motion candidate saved. Replay with python session.py review "+name
+                except (OSError, ValueError) as exc:
+                    note = "Candidate skipped. "+str(exc)
+                with self.lock:
+                    self.note = note
+
+    def command(self, action):
+        if action in ("enable", "disable"):
+            with self.lock:
+                if action == "enable" and self.board_lock.locked():
+                    raise ValueError("Wait for calibration to finish.")
+                if action == "enable" and self.buffers["face"].seconds < 4:
+                    raise ValueError("Restart with at least four seconds of buffer.")
+                self.auto = action == "enable"
+                self.gate.reset()
+                if self.auto:
+                    self.note = ""
+            return "Motion capture enabled." if self.auto else "Motion capture off."
+        if self.demo:
+            raise ValueError("Board calibration requires physical cameras.")
+        if not self.board_lock.acquire(blocking=False):
+            raise ValueError("Calibration already busy.")
+        try:
+            with self.lock:
+                if self.auto:
+                    raise ValueError("Turn off motion capture before calibration.")
+                if self.errors:
+                    raise ValueError("Check camera errors.")
+                now = time.monotonic()
+                pairs = []
+                for view in VIEWS:
+                    frames = self.buffers[view].frames
+                    if not frames or now-frames[-1].t > .15:
+                        raise ValueError("Wait for both cameras.")
+                    old = next((f for f in reversed(frames) if frames[-1].t-f.t >= .3), None)
+                    if old is None or frames[-1].t-old.t > .5:
+                        raise ValueError("Wait for stable streams.")
+                    pairs.append((old, frames[-1]))
+            if action == "pair":
+                return self.calibration.add(pairs)
+            return self.calibration.fit()
+        finally:
+            self.board_lock.release()
 
     def worker(self, view, camera):
         cap = prev = None
@@ -141,17 +215,29 @@ class Rig:
             views = {v: b.stats(now, .075 if self.demo else .025) for v,b in self.buffers.items()}
             for v, error in self.errors.items():
                 views[v] = dict(state="Error", error=error)
-            return dict(views=views, demo=self.demo, cameras=self.cameras)
+            return dict(views=views, demo=self.demo, cameras=self.cameras,
+                        auto=self.auto, note=self.note, armed=self.gate.armed,
+                        calibration=self.calibration.status())
 
-    def save(self):
+    def save(self, onset=None):
         if not self.saving.acquire(blocking=False):
             raise ValueError("Already saving")
         try:
             with self.lock:
                 if self.errors:
                     raise ValueError("Check camera errors")
+                if onset is not None and not self.auto:
+                    raise ValueError("Motion capture disabled.")
                 take = snapshot(self.buffers, time.monotonic())
             name = ("demo-" if self.demo else "take-") + datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            if onset is not None:
+                if any(frames[0].t > onset-.5 for frames in take.values()):
+                    raise ValueError("Insufficient lead-in. Increase the rolling buffer.")
+                name = "candidate-"+name
+                required = sum(len(f.jpeg) for frames in take.values() for f in frames)
+                if shutil.disk_usage(Path.cwd()).free < required + 2*1024**3:
+                    self.command("disable")
+                    raise ValueError("Low disk space. Automatic capture turned off.")
             save_take(Path("sessions")/name, take)
             return name
         finally:
@@ -164,12 +250,13 @@ def demo_frame(t, view):
         cv.line(image, (x, 0), (x, 359), 43)
     for y in range(0, 360, 40):
         cv.line(image, (0, y), (639, y), 43)
-    angle = 1.75*np.sin(t*2)
+    phase = min(t % 6, 1.5)
+    angle = 1.75*np.sin(phase*2*np.pi/1.5)
     width = 139 if view == "face" else 65
     point = (320+int(width*np.sin(angle)), 145+int(139*np.cos(angle)))
     cv.ellipse(image, (320, 145), (width, 139), 0, -10, 190, 89, 1, cv.LINE_AA)
     cv.line(image, (320, 145), point, 190, 3, cv.LINE_AA)
-    cv.circle(image, point, 9, 245, -1, cv.LINE_AA)
+    cv.circle(image, point, 26, 245, -1, cv.LINE_AA)
     cv.putText(image, "SIMULATED", (22, 334), cv.FONT_HERSHEY_SIMPLEX, .5, 160)
     return image
 
@@ -206,11 +293,16 @@ def handler(rig, prefix):
             self.send_error(404)
 
         def do_POST(self):
-            if self.path != prefix+"save" or self.headers.get("X-Swing") != "save":
+            action = self.path.removeprefix(prefix)
+            if (not self.path.startswith(prefix) or action not in
+                    {"save", "enable", "disable", "pair", "fit"} or
+                    self.headers.get("X-Swing") != action):
                 return self.send_error(403)
             try:
+                if action != "save":
+                    return self.reply(json.dumps(dict(message=rig.command(action))).encode())
                 return self.reply(json.dumps(dict(name=rig.save())).encode())
-            except (ValueError, OSError) as exc:
+            except (ValueError, OSError, cv.error) as exc:
                 return self.reply(json.dumps(dict(error=str(exc))).encode(), status=409)
     return Handler
 
